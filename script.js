@@ -21,6 +21,19 @@ function getBaseURL() {
   return proxy + encodeURIComponent('https://api.themoviedb.org/3');
 }
 
+// Troca o parâmetro page em vez de acrescentar outro.
+// A TMDB rejeita a query com page repetido (HTTP 400, status_code 5).
+function withPage(endpoint, page) {
+  const withoutPage = endpoint
+    .replace(/([?&])page=\d+&/g, '$1')
+    .replace(/([?&])page=\d+$/g, '')
+    .replace(/\?&/g, '?')
+    .replace(/&&/g, '&')
+    .replace(/[?&]$/g, '');
+  const separator = withoutPage.includes('?') ? '&' : '?';
+  return `${withoutPage}${separator}page=${page}`;
+}
+
 // Função para fazer fetch com fallback de proxies
 async function fetchWithFallback(endpoint) {
   for (let i = 0; i < CORS_PROXIES.length; i++) {
@@ -28,9 +41,6 @@ async function fetchWithFallback(endpoint) {
       currentProxyIndex = i;
       const baseURL = getBaseURL();
       const url = `${baseURL}${endpoint}`;
-      
-      console.log(`Tentativa ${i + 1}: ${url}`);
-      
       const response = await fetch(url);
       
       if (!response.ok) {
@@ -361,7 +371,7 @@ async function loadContent(type, genreId = '', filter = 'popular') {
           // Se poucos resultados, buscar páginas adicionais
           if (results.length < 10) {
             console.log('Poucos resultados, buscando página 2...');
-            const page2Data = await fetchWithFallback(endpoint + '&page=2');
+            const page2Data = await fetchWithFallback(withPage(endpoint, 2));
             const page2Results = (page2Data.results || []).filter(item => {
               const airDate = item.first_air_date;
               if (!airDate) return false;
@@ -392,8 +402,6 @@ async function loadContent(type, genreId = '', filter = 'popular') {
           // Para filmes: buscar os mais populares recentes
           console.log('Buscando filmes mais populares recentes...');
           endpoint = `/discover/movie?api_key=${API_KEY}&language=pt-BR&page=1&sort_by=popularity.desc&vote_count.gte=100&vote_average.gte=6.5&primary_release_date.gte=${popularStartDate}`;
-
-          console.log('Endpoint filmes populares:', endpoint);
         } else {
           // Para séries: focar apenas nas que estrearam em 2024+
           console.log('Buscando séries mais populares de 2024+...');
@@ -439,7 +447,7 @@ async function loadContent(type, genreId = '', filter = 'popular') {
           // Se ainda poucos resultados, buscar segunda página de séries de sucesso
           if (results.length < 20) {
             console.log('Ainda poucos resultados, buscando página 2 de séries de sucesso...');
-            const page2Endpoint = successEndpoint + '&page=2';
+            const page2Endpoint = withPage(successEndpoint, 2);
             const page2Data = await fetchWithFallback(page2Endpoint);
 
             const page2Results = (page2Data.results || []).filter(series => {
@@ -489,7 +497,7 @@ async function loadContent(type, genreId = '', filter = 'popular') {
 
           // 3. Carregar mais páginas se ainda precisar
           if (moviesRecent.length < 15 && popularData.total_pages > 1) {
-            const page2Data = await fetchWithFallback(endpoint + '&page=2');
+            const page2Data = await fetchWithFallback(withPage(endpoint, 2));
             const page2Movies = (page2Data.results || []).filter(movie => {
               return movie.vote_average >= 7.0;
             });
