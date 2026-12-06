@@ -68,11 +68,14 @@ Para verificar se a API está funcionando corretamente:
 
 ## 🔑 Configuração da API
 
-A aplicação usa a API do The Movie Database (TMDB). A chave da API já está configurada no arquivo `script.js`:
+A aplicação usa a API do The Movie Database (TMDB). Coloque a sua chave em `script.js`:
 
 ```javascript
-const API_KEY = 'f5cc2dc1b4fcf4fd0192c0bd2ad8d2a8';
+const API_KEY = 'SUA_CHAVE_TMDB';
 ```
+
+Crie uma chave gratuita em [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api) e substitua `SUA_CHAVE_TMDB` por ela. Não publique a chave neste README.
+
 
 ### Endpoints Utilizados
 
